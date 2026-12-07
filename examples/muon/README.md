@@ -1,4 +1,6 @@
-# Muon optimizer (Megatron backend)
+# Muon optimizer (Megatron and VeOmni backends)
+
+The rest of this page covers the Megatron backend. For the VeOmni backend, see [VeOmni backend](#veomni-backend) at the end.
 
 This PR exposes Megatron-Core's `TensorParallelMuon` (via `emerging_optimizers`)
 in verl's native Megatron backend. Muon is applied to 2D weight matrices; all
@@ -80,3 +82,28 @@ measured update RMS.
 - `use_layer_wise_distributed_optimizer=True` is what keeps Muon's peak optimizer
   memory below AdamW at 30B scale; without it the layer-wise buffers are not
   distributed.
+
+## VeOmni backend
+
+The VeOmni engine builds its optimizer through VeOmni's `build_optimizer`, which already contains Muon
+(`DistributedMuon`). Muon is applied to the 2D/3D weight matrices, including expert weights under expert parallel;
+embeddings, norms and biases stay on AdamW. verl's `VeOmniOptimizerConfig` forwards `optimizer` and
+`override_optimizer_config` straight to it, so no `muon_*` fields from the Megatron section apply here.
+
+```bash
+# SFT trainer, VeOmni engine (the form this was exercised with)
+python3 -m verl.trainer.sft_trainer \
+    ... \
+    engine=veomni \
+    optim=veomni \
+    optim.optimizer=muon \
+    optim.lr=1e-4 \
+    +optim.override_optimizer_config.muon_kwargs.ns_implementation=std
+```
+
+- `lr` is the AdamW learning rate. With VeOmni's default `adjust_lr_fn=match_rms_adamw`, Muon's learning rate
+  inherits it, so an AdamW learning rate is a sane starting point. Tune it separately; it is not a tuned value.
+- Muon-specific settings (momentum, `ns_steps`, `ns_implementation`, ...) are VeOmni `muon_kwargs` entries, not
+  verl fields. See `veomni/optim/optimizer.py::_collect_muon_kwargs` in VeOmni for the names.
+- `ns_implementation` defaults to `gram_quack`, which needs CUDA SM90 or newer. On other devices VeOmni logs a
+  warning and falls back to `gram`, so setting it is optional.
