@@ -152,8 +152,11 @@ class BucketedWeightSender:
                     "offset": offset,
                     "handle": None,
                 }
+                # The shared memory buffer is unpinned and re-mapped for every sync, often at the same address.
+                # On Intel XPU an async copy into such a re-mapped range fails with DEVICE_LOST after a few
+                # syncs, so copies into shared memory block. The device IPC buffer keeps async copies.
                 self.buffer[offset : offset + weight.nbytes].view(dtype=weight.dtype).view(weight.shape).copy_(
-                    weight, non_blocking=True
+                    weight, non_blocking=not self.use_shm
                 )
                 offset += weight.nbytes
 

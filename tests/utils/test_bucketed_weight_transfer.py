@@ -125,6 +125,35 @@ def test_sender_accepts_strided_tensor(monkeypatch):
     assert torch.equal(recovered, weight)
 
 
+@pytest.mark.parametrize("use_shm", [True, False])
+def test_sender_blocks_only_on_copies_into_shared_memory(monkeypatch, use_shm):
+    """Async copies into re-mapped shared memory lose the device on Intel XPU; device IPC copies stay async."""
+    from verl.workers.rollout.vllm.utils import bucketed_weight_transfer
+
+    weights = [("a", torch.arange(4, dtype=torch.float32)), ("b", torch.arange(6, dtype=torch.float32))]
+    buffer = torch.empty(1 << 20, dtype=torch.uint8)
+    sender = bucketed_weight_transfer.BucketedWeightSender(
+        zmq_handle="ipc:///tmp/test-bwt-unused.sock", bucket_size_mb=1, use_shm=use_shm
+    )
+    monkeypatch.setattr(sender, "_init_socket", lambda: setattr(sender, "socket", _FakeSocket()))
+    monkeypatch.setattr(sender, "_init_buffer", lambda: setattr(sender, "buffer", buffer))
+    monkeypatch.setattr(sender, "_cleanup", lambda: None)
+    monkeypatch.setattr(bucketed_weight_transfer, "get_torch_device", lambda: _FakeTorchDevice())
+
+    non_blocking = []
+    real_copy = torch.Tensor.copy_
+
+    def recording_copy(self, src, non_blocking_=False, **kwargs):
+        non_blocking.append(kwargs.get("non_blocking", non_blocking_))
+        return real_copy(self, src, **kwargs)
+
+    monkeypatch.setattr(torch.Tensor, "copy_", recording_copy)
+    asyncio.run(sender.async_send_weights(iter(weights)))
+
+    assert non_blocking == [not use_shm] * len(weights)
+    assert torch.equal(buffer[:16].view(torch.float32), weights[0][1])
+
+
 # ---------------------------------------------------------------------------
 # Process entry points (must be module-level for pickling with spawn)
 # ---------------------------------------------------------------------------
