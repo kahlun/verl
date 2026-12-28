@@ -18,6 +18,10 @@ from types import SimpleNamespace
 import pytest
 import torch
 
+# Import verl first: it loads the registered verl.plugins (e.g. a hardware plugin that adapts
+# Megatron-Bridge to its device) before Megatron-Bridge is imported below.
+import verl  # noqa: F401, E402
+
 pytest.importorskip("megatron.core")
 peft_utils = pytest.importorskip("megatron.bridge.peft.utils")
 
