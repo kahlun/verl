@@ -79,7 +79,7 @@ REWARD=(
 
 MODEL=(
     actor_rollout_ref.model.path=${MODEL_PATH}
-    actor_rollout_ref.model.use_remove_padding=False
+    actor_rollout_ref.model.use_remove_padding=True
     actor_rollout_ref.model.enable_gradient_checkpointing=True
 )
 

@@ -56,8 +56,8 @@ fi
 
 torchrun --standalone --nnodes=1 --nproc_per_node=${nproc_per_node} \
     -m verl.trainer.sft_trainer \
-    data.train_files=$HOME/data/gsm8k/train.parquet \
-    data.val_files=$HOME/data/gsm8k/test.parquet \
+    data.train_files=$HOME/data/gsm8k_sft/train.parquet \
+    data.val_files=$HOME/data/gsm8k_sft/test.parquet \
     data.messages_key=messages \
     data.micro_batch_size_per_gpu=${MICRO_BATCH_SIZE_PER_GPU} \
     optim.lr=${LR} \

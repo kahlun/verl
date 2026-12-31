@@ -11,8 +11,8 @@ set -xeuo pipefail
 
 ENTRYPOINT=${ENTRYPOINT:-"-m verl.trainer.sft_trainer"}
 
-TRAIN_FILES=$HOME/data/gsm8k/train.parquet
-VAL_FILES=$HOME/data/gsm8k/eval.parquet
+TRAIN_FILES=$HOME/data/gsm8k_sft/train.parquet
+VAL_FILES=$HOME/data/gsm8k_sft/test.parquet
 
 backend=${BACKEND:-megatron}
 

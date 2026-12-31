@@ -17,7 +17,9 @@ shift 2
 # ---- user-adjustable ----
 MODEL_PATH=${MODEL_PATH:-Qwen/Qwen2.5-0.5B-Instruct}
 SP_SIZE=${SP_SIZE:-1}
+TRAIN_BATCH_SIZE=${TRAIN_BATCH_SIZE:-16}
 MICRO_BATCH_SIZE_PER_GPU=${MICRO_BATCH_SIZE_PER_GPU:-4}
+LR=${LR:-1e-5}
 TOTAL_TRAINING_STEPS=${TOTAL_TRAINING_STEPS:-1}
 PROJECT_NAME=${PROJECT_NAME:-multiturn-sft}
 EXPERIMENT_NAME=${EXPERIMENT_NAME:-multiturn-sft-qwen2_5_0_5b}
@@ -28,7 +30,9 @@ torchrun --nnodes=1 --nproc_per_node=${nproc_per_node} \
     data.train_files=$HOME/data/multiturn/train.parquet \
     data.val_files=$HOME/data/multiturn/test.parquet \
     data.messages_key=messages \
+    data.train_batch_size=${TRAIN_BATCH_SIZE} \
     data.micro_batch_size_per_gpu=${MICRO_BATCH_SIZE_PER_GPU} \
+    optim.lr=${LR} \
     model.path="${MODEL_PATH}" \
     model.use_remove_padding=true \
     engine=fsdp \

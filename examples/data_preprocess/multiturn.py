@@ -91,8 +91,9 @@ def main():
     )
 
     # Create train and test datasets
-    train_data = conversations[:2]  # First 2 conversations for training
-    test_data = conversations[2:]  # Last conversation for testing
+    # Repeat the toy conversations: the SFT dataloaders drop incomplete batches, so every rank needs a full one.
+    train_data = conversations[:2] * 32  # First 2 conversations for training
+    test_data = conversations[2:] * 32  # Last conversation for testing
 
     # Create output directory
     local_dir = os.path.expanduser(args.local_dir)
